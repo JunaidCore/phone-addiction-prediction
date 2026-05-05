@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Screen Addiction Predictor</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --bg: #1a1b3a; --bg2: #1e2047; --card: #252850; --card2: #2a2d5a;
+  --border: #353870; --purple: #7c6be8; --purple2: #9b8ef5;
+  --orange: #f5a623; --green: #06d6a0; --red: #ff6b6b; --cyan: #06c8d9;
+  --text: #e8eaf6; --muted: #8890c4;
+}
+body { background:var(--bg); color:var(--text); font-family:'Nunito',sans-serif; min-height:100vh; padding-bottom:50px; }
+
+.header { text-align:center; padding:28px 20px 14px; }
+.header .emoji { font-size:34px; display:block; margin-bottom:8px; }
+.header h1 { font-size:clamp(18px,5vw,26px); font-weight:800; background:linear-gradient(135deg,#b39dff,#7c6be8,#60a5fa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; margin-bottom:4px; }
+.header .sub { color:var(--muted); font-size:12px; }
+.header .sub span { margin:0 5px; }
+
+.tab-nav { display:flex; justify-content:center; gap:8px; padding:10px 20px 18px; }
+.tab-btn { padding:8px 18px; border-radius:20px; border:1px solid var(--border); background:transparent; color:var(--muted); font-family:'Nunito',sans-serif; font-size:13px; font-weight:700; cursor:pointer; transition:all .2s; display:flex; align-items:center; gap:5px; }
+.tab-btn.active { background:var(--purple); border-color:var(--purple); color:#fff; }
+.badge-count { background:var(--orange); color:#fff; font-size:10px; font-weight:800; padding:1px 6px; border-radius:10px; }
+
+.page { display:none; padding:0 14px; max-width:680px; margin:0 auto; }
+.page.active { display:block; animation:fadeIn .35s ease; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+/* FORM */
+.form-card { background:var(--card); border-radius:18px; padding:22px 18px; border:1px solid var(--border); }
+.field-lbl { font-size:13px; font-weight:700; color:var(--text); margin-bottom:9px; display:flex; align-items:center; gap:5px; }
+.gender-row { display:flex; gap:7px; margin-bottom:20px; flex-wrap:wrap; }
+.gbtn { padding:6px 16px; border-radius:20px; border:1px solid var(--border); background:var(--card2); color:var(--muted); font-family:'Nunito',sans-serif; font-size:13px; font-weight:700; cursor:pointer; transition:all .2s; }
+.gbtn.active { background:var(--purple); border-color:var(--purple); color:#fff; }
+
+.sl-row { margin-bottom:16px; }
+.sl-top { display:flex; justify-content:space-between; align-items:center; margin-bottom:7px; }
+.sl-lbl { font-size:13px; font-weight:700; color:var(--text); display:flex; align-items:center; gap:5px; }
+.sl-val { background:var(--purple); color:#fff; font-size:11px; font-weight:800; padding:3px 9px; border-radius:11px; }
+.sl-val.green { background:var(--cyan); }
+.sl-val.orange { background:var(--orange); }
+
+input[type=range] { -webkit-appearance:none; width:100%; height:4px; border-radius:4px; background:var(--border); cursor:pointer; outline:none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:15px; height:15px; border-radius:50%; background:var(--purple); box-shadow:0 0 6px rgba(124,107,232,.5); cursor:pointer; }
+.sl-mm { display:flex; justify-content:space-between; font-size:10px; color:var(--muted); margin-top:3px; }
+.sl-hint { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--muted); margin-top:3px; }
+.dot { width:7px; height:7px; border-radius:50%; background:var(--green); display:inline-block; flex-shrink:0; }
+.dot.o { background:var(--orange); } .dot.r { background:var(--red); }
+
+.sum-box { background:var(--card2); border-radius:12px; padding:13px 15px; margin:18px 0; border:1px solid var(--border); }
+.sum-title { font-size:10px; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--purple2); margin-bottom:11px; display:flex; align-items:center; gap:5px; }
+.sum-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+.sum-stat { text-align:center; background:var(--card); border-radius:9px; padding:9px 5px; }
+.sum-stat .sn { font-size:17px; font-weight:800; color:var(--text); }
+.sum-stat .su { font-size:10px; color:var(--muted); }
+.sum-stat .sl { font-size:9px; color:var(--muted); }
+
+.consent-row { display:flex; align-items:flex-start; gap:7px; margin-bottom:14px; font-size:11px; color:var(--muted); line-height:1.5; }
+.consent-row input { margin-top:2px; accent-color:var(--purple); flex-shrink:0; }
+
+.predict-btn { width:100%; padding:15px; background:linear-gradient(135deg,#7c6be8,#5b48d4); border:none; border-radius:13px; color:#fff; font-family:'Nunito',sans-serif; font-size:15px; font-weight:800; cursor:pointer; transition:all .2s; display:flex; align-items:center; justify-content:center; gap:7px; box-shadow:0 4px 18px rgba(124,107,232,.4); }
+.predict-btn:hover { transform:translateY(-2px); box-shadow:0 7px 26px rgba(124,107,232,.5); }
+
+/* RESULT */
+.res-hero { background:#fffbf0; border-radius:18px; padding:26px 18px; text-align:center; margin-bottom:14px; border:1px solid #f0e8d0; }
+.res-emoji { font-size:50px; margin-bottom:11px; display:block; }
+.res-badge { display:inline-block; padding:4px 14px; border-radius:18px; font-size:12px; font-weight:800; margin-bottom:9px; }
+.bl { background:#d4f5e9; color:#0a6640; } .bm { background:#fff0cc; color:#8a5a00; }
+.bh { background:#ffd6d6; color:#8a0000; } .bs { background:#ff4444; color:#fff; }
+.res-title { font-size:21px; font-weight:800; color:#2d1a00; margin-bottom:14px; }
+.score-lr { display:flex; justify-content:space-between; font-size:11px; color:#888; margin-bottom:3px; }
+.score-bg { background:#e8e0d5; border-radius:7px; height:9px; overflow:hidden; }
+.score-fill { height:100%; border-radius:7px; background:linear-gradient(90deg,#f5a623,#ff6b35); transition:width 1s cubic-bezier(.4,0,.2,1); width:0%; }
+
+.res-stats { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:14px; }
+.res-stat { background:var(--card); border-radius:13px; padding:13px 14px; display:flex; align-items:center; gap:10px; border:1px solid var(--border); }
+.res-stat .si { font-size:22px; }
+.res-stat .sv { font-size:17px; font-weight:800; color:var(--text); }
+.res-stat .slb { font-size:10px; color:var(--muted); }
+
+.tips-card { background:#fffbf0; border-radius:13px; padding:16px; margin-bottom:13px; border:1px solid #f0e8d0; }
+.tips-title { font-size:13px; font-weight:800; color:#8a5a00; margin-bottom:10px; display:flex; align-items:center; gap:5px; }
+.tip { display:flex; align-items:flex-start; gap:9px; margin-bottom:7px; font-size:12px; color:#5a3e00; line-height:1.5; }
+.tip-n { background:var(--orange); color:#fff; width:19px; height:19px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; flex-shrink:0; margin-top:1px; }
+
+.disclaimer { background:var(--card2); border-radius:11px; padding:11px 14px; font-size:11px; color:var(--muted); text-align:center; margin-bottom:13px; border:1px solid var(--border); }
+.res-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+.abtn { padding:13px; border-radius:11px; border:none; font-family:'Nunito',sans-serif; font-size:13px; font-weight:700; cursor:pointer; transition:all .2s; display:flex; align-items:center; justify-content:center; gap:5px; }
+.abtn-p { background:linear-gradient(135deg,#7c6be8,#5b48d4); color:#fff; }
+.abtn-s { background:var(--card); color:var(--text); border:1px solid var(--border)!important; }
+.abtn:hover { transform:translateY(-1px); }
+
+/* DATA */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-bottom:13px; }
+.s-tile { background:var(--card); border-radius:13px; padding:12px 14px; border:1px solid var(--border); display:flex; align-items:center; gap:9px; }
+.s-tile .ti { font-size:20px; }
+.s-tile .tv { font-size:17px; font-weight:800; color:var(--text); }
+.s-tile .tl { font-size:10px; color:var(--muted); }
+
+.d-card { background:var(--card); border-radius:13px; padding:16px; margin-bottom:12px; border:1px solid var(--border); }
+.d-title { font-size:13px; font-weight:700; color:var(--text); margin-bottom:13px; display:flex; align-items:center; gap:5px; }
+
+.legend { display:flex; flex-direction:column; gap:6px; flex:1; }
+.leg-item { display:flex; align-items:center; justify-content:space-between; font-size:12px; }
+.leg-l { display:flex; align-items:center; gap:7px; color:var(--text); }
+.leg-dot { width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+.leg-r { color:var(--muted); font-weight:700; }
+
+.tbl-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+thead th { color:var(--muted); font-weight:700; padding:7px 9px; text-align:left; border-bottom:1px solid var(--border); white-space:nowrap; }
+tbody td { padding:9px 9px; border-bottom:1px solid rgba(53,56,112,.4); color:var(--text); white-space:nowrap; }
+.pill { display:inline-block; padding:2px 9px; border-radius:9px; font-size:11px; font-weight:700; }
+.plow { background:rgba(6,214,160,.2); color:#06d6a0; }
+.pmed { background:rgba(245,166,35,.2); color:#f5a623; }
+.phigh { background:rgba(255,107,107,.2); color:#ff6b6b; }
+.psev { background:rgba(255,68,68,.3); color:#ff4444; }
+
+.clear-btn { width:100%; padding:12px; background:rgba(255,107,107,.1); border:1px solid rgba(255,107,107,.3); border-radius:11px; color:#ff6b6b; font-family:'Nunito',sans-serif; font-size:13px; font-weight:700; cursor:pointer; transition:all .2s; display:flex; align-items:center; justify-content:center; gap:5px; margin-top:12px; }
+.clear-btn:hover { background:rgba(255,107,107,.2); }
+
+@media(max-width:400px) { .res-actions,.res-stats,.stats-grid { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="emoji">📱</span>
+  <h1>Screen Addiction Predictor</h1>
+  <div class="sub">Screen Time <span>·</span> Data Usage <span>·</span> Lifestyle</div>
+</div>
+
+<div class="tab-nav">
+  <button class="tab-btn active" id="tab-form" onclick="showTab('form')">📋 Form</button>
+  <button class="tab-btn" id="tab-result" onclick="showTab('result')">📊 Result</button>
+  <button class="tab-btn" id="tab-data" onclick="showTab('data')">🗄️ Data <span class="badge-count" id="sub-count">0</span></button>
+</div>
+
+<!-- FORM -->
+<div class="page active" id="page-form">
+<div class="form-card">
+  <div class="field-lbl">👤 Gender</div>
+  <div class="gender-row">
+    <button class="gbtn active" id="g-M" onclick="setG('M')">M</button>
+    <button class="gbtn" id="g-F" onclick="setG('F')">F</button>
+    <button class="gbtn" id="g-Other" onclick="setG('Other')">Other</button>
+    <button class="gbtn" id="g-Prefer" onclick="setG('Prefer')">Prefer not</button>
+  </div>
+
+  <div class="sl-row">
+    <div class="sl-top"><span class="sl-lbl">🎂 Age</span><span class="sl-val" id="v-age">20 years</span></div>
+    <input type="range" id="s-age" min="10" max="70" step="1" value="20" oninput="upd('age',this.value,' years')"/>
+    <div class="sl-mm"><span>10</span><span>70 years</span></div>
+  </div>
+
+  <div class="sl-row">
+    <div class="sl-top"><span class="sl-lbl">📱 Phone Screen Time</span><span class="sl-val" id="v-phone">4 hrs/day</span></div>
+    <input type="range" id="s-phone" min="0" max="16" step="0.5" value="4" oninput="upd('phone',this.value,' hrs/day')"/>
+    <div class="sl-mm"><span>0</span><span>16 hrs/day</span></div>
+  </div>
+
+  <div class="sl-row">
+    <div class="sl-top"><span class="sl-lbl">💻 Laptop/PC Screen Time</span><span class="sl-val" id="v-laptop">3 hrs/day</span></div>
+    <input type="range" id="s-laptop" min="0" max="14" step="0.5" value="3" oninput="upd('laptop',this.value,' hrs/day')"/>
+    <div class="sl-mm"><span>0</span><span>14 hrs/day</span></div>
+  </div>
+
+  <div class="sl-row">
+    <div class="sl-top"><span class="sl-lbl">😴 Sleep Hours</span><span class="sl-val green" id="v-sleep">7 hrs/night</span></div>
+    <input type="range" id="s-sleep" min="2" max="12" step="0.5" value="7" oninput="upd('sleep',this.value,' hrs/night')"/>
+    <div class="sl-mm"><span>2</span><span>12 hrs/night</span></div>
+  </div>
+
+  <div class="sl-row">
+    <div class="sl-top"><span class="sl-lbl">📚 Study / Work Hours</span><span class="sl-val" id="v-study">6 hrs/day</span></div>
+    <input type="range" id="s-study" min="0" max="14" step="0.5" value="6" oninput="upd('study',this.value,' hrs/day')"/>
+    <div class="sl-mm"><span>0</span><span>14 hrs/day</span></div>
+  </div>
+
+  <div class="sl-row">
+    <div class="sl-top"><span class="sl-lbl">🌿 Outdoor Activity</span><span class="sl-val orange" id="v-outdoor">1 hrs/day</span></div>
+    <input type="range" id="s-outdoor" min="0" max="8" step="0.5" value="1" oninput="upd('outdoor',this.value,' hrs/day')"/>
+    <div class="sl-mm"><span>0</span><span>8 hrs/day</span></div>
+  </div>
+
+  <div class="sl-row">
+    <div class="sl-top"><span class="sl-lbl">📲 Social Media Usage</span><span class="sl-val" id="v-social">2 hrs/day</span></div>
+    <input type="range" id="s-social" min="0" max="10" step="0.5" value="2" oninput="upd('social',this.value,' hrs/day')"/>
+    <div class="sl-mm"><span>0</span><span>10 hrs/day</span></div>
+  </div>
+
+  <div class="sl-row">
+    <div class="sl-top"><span class="sl-lbl">📶 Internet Data Usage</span><span class="sl-val" id="v-data">2 GB/day</span></div>
+    <input type="range" id="s-data" min="0" max="20" step="0.5" value="2" oninput="upd('data',this.value,' GB/day');updData(this.value)"/>
+    <div class="sl-mm"><span>0 GB</span><span>20 GB/day</span></div>
+    <div class="sl-hint"><span id="data-monthly">~60 GB/month</span> <span class="dot" id="data-dot"></span> <span id="data-lbl">Low usage</span></div>
+  </div>
+
+  <div class="sum-box">
+    <div class="sum-title">📊 Summary</div>
+    <div class="sum-grid">
+      <div class="sum-stat"><div class="sn" id="sum-total">7.0</div><div class="su">hrs</div><div class="sl">Total Screen</div></div>
+      <div class="sum-stat"><div class="sn" id="sum-sleep">7</div><div class="su">hrs</div><div class="sl">Sleep</div></div>
+      <div class="sum-stat"><div class="sn" id="sum-out">1</div><div class="su">hrs</div><div class="sl">Outdoors</div></div>
+    </div>
+  </div>
+
+  <div class="consent-row">
+    <input type="checkbox" id="consent" checked/>
+    <label for="consent">I agree to share my anonymized data for research purposes. This is not a medical diagnosis tool.</label>
+  </div>
+
+  <button class="predict-btn" onclick="predict()">🔮 Predict My Addiction Level</button>
+</div>
+</div>
+
+<!-- RESULT -->
+<div class="page" id="page-result">
+  <div class="res-hero">
+    <span class="res-emoji" id="r-emoji">😐</span>
+    <div><span class="res-badge bm" id="r-badge">Medium Addiction</span></div>
+    <div class="res-title">Your Addiction Level</div>
+    <div class="score-lr"><span>0</span><span id="r-score-lbl">Score: 37%</span><span>100</span></div>
+    <div class="score-bg"><div class="score-fill" id="r-bar"></div></div>
+  </div>
+
+  <div class="res-stats">
+    <div class="res-stat"><span class="si">📱</span><div><div class="slb">Phone Time</div><div class="sv" id="r-phone">4 hrs</div></div></div>
+    <div class="res-stat"><span class="si">💻</span><div><div class="slb">Laptop Time</div><div class="sv" id="r-laptop">3 hrs</div></div></div>
+    <div class="res-stat"><span class="si">😴</span><div><div class="slb">Sleep</div><div class="sv" id="r-sleep">7 hrs</div></div></div>
+    <div class="res-stat"><span class="si">🌿</span><div><div class="slb">Outdoors</div><div class="sv" id="r-outdoor">1 hrs</div></div></div>
+    <div class="res-stat"><span class="si">📚</span><div><div class="slb">Study/Work</div><div class="sv" id="r-study">6 hrs</div></div></div>
+    <div class="res-stat"><span class="si">📶</span><div><div class="slb">Internet Data</div><div class="sv" id="r-data">2 GB/day</div></div></div>
+  </div>
+
+  <div class="tips-card">
+    <div class="tips-title">💡 Health Tips For You</div>
+    <div id="tips"></div>
+  </div>
+
+  <div class="disclaimer">⚠️ This tool is for educational and awareness purposes only. Not a medical diagnosis.</div>
+
+  <div class="res-actions">
+    <button class="abtn abtn-p" onclick="showTab('form')">📋 Take Again</button>
+    <button class="abtn abtn-s" onclick="showTab('data')">🗄️ View Data</button>
+  </div>
+</div>
+
+<!-- DATA -->
+<div class="page" id="page-data">
+  <div class="stats-grid">
+    <div class="s-tile"><span class="ti">👥</span><div><div class="tv" id="t-subs">0</div><div class="tl">Total Submissions</div></div></div>
+    <div class="s-tile"><span class="ti">📶</span><div><div class="tv" id="t-data">0.0 GB/day</div><div class="tl">Avg Data Usage</div></div></div>
+    <div class="s-tile"><span class="ti">📱</span><div><div class="tv" id="t-phone">0.0 hrs</div><div class="tl">Avg Phone Time</div></div></div>
+    <div class="s-tile"><span class="ti">💻</span><div><div class="tv" id="t-laptop">0.0 hrs</div><div class="tl">Avg Laptop Time</div></div></div>
+    <div class="s-tile"><span class="ti">😴</span><div><div class="tv" id="t-sleep">0.0 hrs</div><div class="tl">Avg Sleep</div></div></div>
+    <div class="s-tile"><span class="ti">🌿</span><div><div class="tv" id="t-out">0.0 hrs</div><div class="tl">Avg Outdoor</div></div></div>
+  </div>
+
+  <div class="d-card">
+    <div class="d-title">🍩 Addiction Level Distribution</div>
+    <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+      <div style="width:130px;height:130px;flex-shrink:0;"><canvas id="donut"></canvas></div>
+      <div class="legend" id="donut-leg"></div>
+    </div>
+  </div>
+
+  <div class="d-card">
+    <div class="d-title">📊 Average Daily Habits</div>
+    <div style="height:190px;"><canvas id="bar"></canvas></div>
+  </div>
+
+  <div class="d-card">
+    <div class="d-title">🕸️ Habit Radar</div>
+    <div style="height:210px;"><canvas id="radar"></canvas></div>
+  </div>
+
+  <div class="d-card">
+    <div class="d-title">📋 Recent Submissions</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Date</th><th>Phone</th><th>Laptop</th><th>Sleep</th><th>Data/day</th><th>Level</th></tr></thead>
+        <tbody id="tbl-body"><tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">No submissions yet</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <button class="clear-btn" onclick="clearAll()">🗑️ Clear All Saved Data</button>
+</div>
+
+<script>
+let gender = 'M';
+let subs = JSON.parse(localStorage.getItem('sap2') || '[]');
+let dChart, bChart, rChart;
+
+function upd(k, v, sfx) {
+  document.getElementById('v-'+k).textContent = parseFloat(v) + sfx;
+  updSummary();
+}
+function updData(v) {
+  const n = parseFloat(v);
+  const mo = Math.round(n*30);
+  document.getElementById('data-monthly').textContent = `~${mo} GB/month`;
+  const lbl = n<3?'Low usage':n<8?'Moderate usage':'High usage';
+  document.getElementById('data-lbl').textContent = lbl;
+  const d = document.getElementById('data-dot');
+  d.className = 'dot' + (n<3?'':n<8?' o':' r');
+}
+function updSummary() {
+  const p = parseFloat(document.getElementById('s-phone').value);
+  const l = parseFloat(document.getElementById('s-laptop').value);
+  const sl = parseFloat(document.getElementById('s-sleep').value);
+  const o = parseFloat(document.getElementById('s-outdoor').value);
+  document.getElementById('sum-total').textContent = (p+l).toFixed(1);
+  document.getElementById('sum-sleep').textContent = sl;
+  document.getElementById('sum-out').textContent = o;
+}
+function setG(g) {
+  gender = g;
+  document.querySelectorAll('.gbtn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('g-'+g).classList.add('active');
+}
+function showTab(t) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+t).classList.add('active');
+  document.getElementById('tab-'+t).classList.add('active');
+  if(t==='data') renderData();
+}
+function getV() {
+  return {
+    gender, age: +document.getElementById('s-age').value,
+    phone: +document.getElementById('s-phone').value,
+    laptop: +document.getElementById('s-laptop').value,
+    sleep: +document.getElementById('s-sleep').value,
+    study: +document.getElementById('s-study').value,
+    outdoor: +document.getElementById('s-outdoor').value,
+    social: +document.getElementById('s-social').value,
+    data: +document.getElementById('s-data').value,
+  };
+}
+function score(v) {
+  let s = 0;
+  s += (v.phone/16)*30; s += (v.laptop/14)*10; s += (v.social/10)*20;
+  s += ((12-v.sleep)/10)*15; s += (v.data/20)*10;
+  s += Math.max(0,(3-v.outdoor)/3)*10;
+  if(v.age<20) s+=5;
+  return Math.round(Math.max(2,Math.min(98,s)));
+}
+function level(s) {
+  if(s<25) return {lbl:'Low Addiction',bcls:'bl',emoji:'😊',pcls:'plow'};
+  if(s<55) return {lbl:'Medium Addiction',bcls:'bm',emoji:'😐',pcls:'pmed'};
+  if(s<78) return {lbl:'High Addiction',bcls:'bh',emoji:'😟',pcls:'phigh'};
+  return {lbl:'Severe Addiction',bcls:'bs',emoji:'😰',pcls:'psev'};
+}
+function tips(v,s) {
+  const t=[];
+  t.push('Try setting a daily screen time limit on your phone.');
+  t.push('Take a 10-minute break every hour from screens.');
+  if(v.sleep<7) t.push('Try to sleep 30 minutes earlier tonight.');
+  else t.push('Maintain your good sleep schedule — keep it up!');
+  if(v.outdoor<2) t.push('Add 15 more minutes of outdoor activity to your day.');
+  else t.push('Great outdoor habits! Keep balancing screen time.');
+  return t.slice(0,4);
+}
+function predict() {
+  const v=getV(), sc=score(v), lv=level(sc), tp=tips(v,sc);
+  document.getElementById('r-emoji').textContent=lv.emoji;
+  document.getElementById('r-badge').textContent=lv.lbl;
+  document.getElementById('r-badge').className='res-badge '+lv.bcls;
+  document.getElementById('r-score-lbl').textContent=`Score: ${sc}%`;
+  document.getElementById('r-phone').textContent=v.phone+' hrs';
+  document.getElementById('r-laptop').textContent=v.laptop+' hrs';
+  document.getElementById('r-sleep').textContent=v.sleep+' hrs';
+  document.getElementById('r-outdoor').textContent=v.outdoor+' hrs';
+  document.getElementById('r-study').textContent=v.study+' hrs';
+  document.getElementById('r-data').textContent=v.data+' GB/day';
+  document.getElementById('tips').innerHTML=tp.map((t,i)=>`<div class="tip"><span class="tip-n">${i+1}</span><span>${t}</span></div>`).join('');
+  setTimeout(()=>{ document.getElementById('r-bar').style.width=sc+'%'; },200);
+  const now=new Date();
+  subs.push({ date:now.toLocaleDateString('en-GB'), phone:v.phone, laptop:v.laptop, sleep:v.sleep, data:v.data, lbl:lv.lbl, pcls:lv.pcls, sc });
+  localStorage.setItem('sap2',JSON.stringify(subs));
+  document.getElementById('sub-count').textContent=subs.length;
+  showTab('result');
+}
+function renderData() {
+  const n=subs.length;
+  document.getElementById('t-subs').textContent=n;
+  const avg=(k)=>n?(subs.reduce((a,s)=>a+s[k],0)/n).toFixed(1):0;
+  document.getElementById('t-data').textContent=avg('data')+' GB/day';
+  document.getElementById('t-phone').textContent=avg('phone')+' hrs';
+  document.getElementById('t-laptop').textContent=avg('laptop')+' hrs';
+  document.getElementById('t-sleep').textContent=avg('sleep')+' hrs';
+  document.getElementById('t-out').textContent='1.0 hrs';
+
+  const lvls=['Low','Medium','High','Severe'];
+  const clrs=['#06d6a0','#f5a623','#ff6b6b','#ff4444'];
+  const cnts=lvls.map(l=>subs.filter(s=>s.lbl.startsWith(l)).length);
+  const tot=cnts.reduce((a,b)=>a+b,0)||1;
+  document.getElementById('donut-leg').innerHTML=lvls.map((l,i)=>`
+    <div class="leg-item"><div class="leg-l"><span class="leg-dot" style="background:${clrs[i]}"></span>${l}</div><div class="leg-r">${cnts[i]} (${Math.round(cnts[i]/tot*100)}%)</div></div>
+  `).join('');
+
+  if(dChart) dChart.destroy();
+  dChart=new Chart(document.getElementById('donut'),{
+    type:'doughnut',
+    data:{labels:lvls,datasets:[{data:cnts.map(c=>c||0.01),backgroundColor:clrs,borderWidth:0}]},
+    options:{cutout:'65%',plugins:{legend:{display:false}},animation:{duration:700}}
+  });
+
+  const aP=avg('phone'),aL=avg('laptop'),aS=avg('sleep'),aD=avg('data');
+  if(bChart) bChart.destroy();
+  bChart=new Chart(document.getElementById('bar'),{
+    type:'bar',
+    data:{
+      labels:['Phone','Laptop','Sleep','Study','Outdoor','Data GB'],
+      datasets:[{data:[aP,aL,aS,6,1,aD],backgroundColor:['#9b8ef5','#7c6be8','#06c8d9','#06d6a0','#f5a623','#ff6b6b'],borderRadius:6,borderSkipped:false}]
+    },
+    options:{plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#8890c4',font:{size:11}}},y:{grid:{color:'rgba(255,255,255,.05)'},ticks:{color:'#8890c4',font:{size:11}}}},animation:{duration:700}}
+  });
+
+  if(rChart) rChart.destroy();
+  rChart=new Chart(document.getElementById('radar'),{
+    type:'radar',
+    data:{
+      labels:['Phone','Laptop','Sleep','Study','Outdoor'],
+      datasets:[{data:[aP,aL,aS,6,1],backgroundColor:'rgba(124,107,232,.2)',borderColor:'#9b8ef5',pointBackgroundColor:'#9b8ef5',pointRadius:4,borderWidth:2}]
+    },
+    options:{plugins:{legend:{display:false}},scales:{r:{grid:{color:'rgba(255,255,255,.08)'},angleLines:{color:'rgba(255,255,255,.08)'},ticks:{display:false},pointLabels:{color:'#8890c4',font:{size:12}}}},animation:{duration:700}}
+  });
+
+  const tbody=document.getElementById('tbl-body');
+  if(!subs.length){ tbody.innerHTML='<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:18px;">No submissions yet</td></tr>'; return; }
+  tbody.innerHTML=[...subs].reverse().slice(0,10).map((s,i)=>`
+    <tr><td>${subs.length-i}</td><td>${s.date}</td><td>${s.phone}h</td><td>${s.laptop}h</td><td>${s.sleep}h</td><td>${s.data} GB</td><td><span class="pill ${s.pcls}">${s.lbl.split(' ')[0]}</span></td></tr>
+  `).join('');
+}
+function clearAll() {
+  if(confirm('Clear all saved data?')){ subs=[]; localStorage.removeItem('sap2'); document.getElementById('sub-count').textContent=0; renderData(); }
+}
+// Init
+document.getElementById('sub-count').textContent=subs.length;
+updSummary();
+</script>
+</body>
+</html>
